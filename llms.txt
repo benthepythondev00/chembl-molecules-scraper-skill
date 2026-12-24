@@ -1,0 +1,36 @@
+# ChEMBL Molecules Scraper Agent Skill
+
+> Portable SKILL.md skill for searching ChEMBL compounds by preferred name or ChEMBL ID through the ChEMBL Molecules Scraper Apify Actor and returning structured rows with ChEMBL ID, preferred name, molecule type, development phase, first approval year, molecular formula, molecular weight, ALogP, canonical SMILES, InChI key and source URL.
+
+## Install
+
+- Command: `npx skills add benthepythondev00/chembl-molecules-scraper-skill --skill chembl-molecules-scraper -y`
+- Skill file: https://raw.githubusercontent.com/benthepythondev00/chembl-molecules-scraper-skill/main/skills/chembl-molecules-scraper/SKILL.md
+- Live Actor: https://apify.com/benthepythondev/chembl-molecules-scraper
+- MCP endpoint: https://mcp.apify.com/?tools=benthepythondev/chembl-molecules-scraper
+
+## What it does
+
+- Inputs: `query` (preferred-name substring, default `aspirin`, or a `CHEMBL<digits>` ID for an exact lookup), `maxResults` (1-1000, default 3, sent as the ChEMBL API `limit`)
+- Returns 13 fields per compound: `chembl_id`, `preferred_name`, `molecule_type`, `max_phase`, `first_approval`, `molecular_formula`, `molecular_weight`, `alogp`, `canonical_smiles`, `inchi_key`, `molecule_url`, `source`, `scraped_at`
+- Live run verified 2026-12-22 on build 1.0.3: `{"query":"aspirin","maxResults":3}` returned 3 rows in about 4 seconds (run `En7eeoet6QggEeh1U`): `CHEMBL25` ASPIRIN, `CHEMBL163612` PHENYLASPIRINATE, `CHEMBL499817` BROMOASPIRIN
+- Live ChEMBL_37 API checked 2026-12-24: `pref_name__icontains=aspirin` matched 10 molecules; `molecule/CHEMBL25.json` returned ASPIRIN with `max_phase` `"4.0"`, `first_approval` `1950`, formula `C9H8O4`, weight `180.16`, ALogP `1.31`, SMILES `CC(=O)Oc1ccccc1C(=O)O`, InChI key `BSYNRYMUTXBXSQ-UHFFFAOYSA-N`
+- `query` searches preferred names only (`pref_name__icontains`); synonyms, brand names, targets, indications and structures are not searched
+- A `CHEMBL<digits>` query uses the direct `/molecule/{ID}.json` path; an unknown ID returns upstream HTTP 404 and the run fails
+- `max_phase` is a string such as `"4.0"`; `first_approval` is an integer or null; chemical fields such as `canonical_smiles`, `inchi_key`, `molecular_weight` and `alogp` are null when ChEMBL has no value
+- Zero matching records fail the run with `ChEMBL returned no matching records`; there is no `no_results` sentinel row
+- Host fallback: the Actor tries `www.ebi.ac.uk` then `wwwdev.ebi.ac.uk`, 3 attempts per host on transient errors with a 30 second timeout
+- Local filters in the bundled CLI: `--contains`, `--molecule-type`, `--approved`, `--min-phase`, `--min-weight`, `--max-weight`, `--min-alogp`, `--max-alogp`, `--approval-after`, `--approval-before`, `--has-smiles`, `--sort` (`name`, `weight`, `weight-desc`, `alogp`, `alogp-desc`, `phase`, `approval`)
+- Bundled CLI: `skills/chembl-molecules-scraper/scripts/query_chembl_molecules.py` (standard library only, dry run supported)
+- Pricing checked live 2026-12-24: tiered pay per event since 2026-08-02T09:42:00Z, `$0.002` per returned compound and `$0.00005` per Actor Start on the Apify Free plan (`$0.0016` and `$0.00004` on Gold; page shows `from $1.60 / 1,000 results`). Cap each run with `maxTotalChargeUsd`
+
+## Reference
+
+- Actor inputs: https://raw.githubusercontent.com/benthepythondev00/chembl-molecules-scraper-skill/main/skills/chembl-molecules-scraper/references/actor-inputs.md
+- Output fields: https://raw.githubusercontent.com/benthepythondev00/chembl-molecules-scraper-skill/main/skills/chembl-molecules-scraper/references/output-fields.md
+- ChEMBL data notes: https://raw.githubusercontent.com/benthepythondev00/chembl-molecules-scraper-skill/main/skills/chembl-molecules-scraper/references/chembl-data-notes.md
+- Repository: https://github.com/benthepythondev00/chembl-molecules-scraper-skill
+
+## Attribution
+
+Built by Ben (benthepythondev on Apify): https://apify.com/benthepythondev
